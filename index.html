@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMC Pattern Trading Platform</title>
+    <!-- Google Fonts Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="static/style.css">
+</head>
+
+<body>
+
+    <!-- Background decorative neon glowing orbs -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+
+    <!-- ─── AUTHENTICATION CONTAINER (LOGIN/REGISTER) ─── -->
+    <div id="auth-container" class="glass-panel auth-panel">
+        <div class="auth-header">
+            <i class="fa-solid fa-microchip-transporter auth-logo"></i>
+            <h2>SMC VSA TRADING</h2>
+            <p>Institutional Pattern Matching Platform</p>
+        </div>
+
+        <!-- Tab toggler -->
+        <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+            <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Sign Up</button>
+        </div>
+
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+            <!-- Username Input -->
+            <div class="form-group">
+                <label for="auth-username"><i class="fa-solid fa-user"></i> Username</label>
+                <input type="text" id="auth-username" placeholder="Enter username" required minlength="3">
+            </div>
+
+            <!-- Password Input -->
+            <div class="form-group">
+                <label for="auth-password"><i class="fa-solid fa-lock"></i> Password</label>
+                <input type="password" id="auth-password" placeholder="Enter password" required minlength="5">
+            </div>
+
+            <!-- Role Selector -->
+            <div class="form-group">
+                <label for="auth-role"><i class="fa-solid fa-id-badge"></i> Account Type</label>
+                <select id="auth-role" onchange="toggleAdminSecretField()">
+                    <option value="user">Standard User (Read-Only)</option>
+                    <option value="admin">Administrator (Full Access)</option>
+                </select>
+            </div>
+
+            <!-- Secret Admin Code (Conditional) -->
+            <div id="admin-secret-group" class="form-group hidden animate-slide">
+                <label for="auth-secret"><i class="fa-solid fa-shield-halved"></i> Admin Secret Key</label>
+                <input type="password" id="auth-secret" placeholder="Enter administrative token">
+                <small class="help-text">Authorized administrators require a validation token.</small>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="auth-error" class="alert-banner error hidden">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="auth-error-text"></span>
+            </div>
+
+            <!-- Success Banner -->
+            <div id="auth-success" class="alert-banner success hidden">
+                <i class="fa-solid fa-circle-check"></i>
+                <span id="auth-success-text"></span>
+            </div>
+
+            <button type="submit" id="auth-btn" class="btn btn-primary btn-block">
+                <span>Sign In Securely</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- ─── MAIN APPLICATION SHELL ─── -->
+    <div id="app-container" class="app-layout hidden">
+
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="sidebar glass-panel">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-cubes-stacked neon-text"></i>
+                <div>
+                    <h3>SMC VSA</h3>
+                    <span>Institutional AI</span>
+                </div>
+            </div>
+
+            <div class="user-profile">
+                <div class="profile-avatar">
+                    <i class="fa-solid fa-user-shield" id="profile-icon"></i>
+                </div>
+                <div class="profile-info">
+                    <h4 id="user-display-name">Username</h4>
+                    <span id="user-display-role" class="role-pill">Role</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- User Only Nav Items -->
+                <a href="#" class="nav-item active user-only" id="nav-dash" onclick="switchNav('dash')">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item user-only" id="nav-logs" onclick="switchNav('logs')">
+                    <i class="fa-solid fa-receipt"></i> Trade Ledger
+                </a>
+
+                <!-- Admin Only Nav Items -->
+                <a href="#" class="nav-item admin-only" id="nav-admin-settings" onclick="switchNav('admin-settings')">
+                    <i class="fa-solid fa-gears"></i> Bot Settings
+                </a>
+                <a href="#" class="nav-item admin-only" id="nav-admin-patterns" onclick="switchNav('admin-patterns')">
+                    <i class="fa-solid fa-wave-square"></i> Shape Manager
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-danger btn-block btn-logout" onclick="handleLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WINDOW -->
+        <main class="main-content">
+
+            <!-- HEADER BAR -->
+            <header class="main-header glass-panel">
+                <div class="header-left">
+                    <h1 id="page-title">Trading Dashboard</h1>
+                    <p id="page-subtitle">Real-time shape normalized analytics matching.</p>
+                </div>
+                <div class="header-right">
+                    <div class="live-clock">
+                        <i class="fa-solid fa-clock"></i>
+                        <span id="current-clock">12:00:00 PM</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ─── USER SECTION 1: DASHBOARD VIEW ─── -->
+            <section id="section-dash" class="content-section user-only animate-fade">
+
+                <!-- COIN SELECTOR TABS -->
+                <div class="coin-tabs-container glass-panel">
+                    <div class="coin-tabs-title">
+                        <i class="fa-solid fa-coins neon-text-cyan"></i> DISPLAY SYMBOL
+                    </div>
+                    <div class="coin-tabs" id="coin-selector-tabs">
+                        <!-- Loaded dynamically via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- TOP META STAT CARDS -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon purple-gradient-icon"><i class="fa-solid fa-chart-bar"></i></div>
+                        <div class="stat-details">
+                            <span>Selected Pair</span>
+                            <h3 id="stat-user-symbol">BTC/USDT</h3>
+                            <div class="stat-badge-container">
+                                <span id="stat-user-mode-pill" class="badge badge-info">LIVE</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon cyan-gradient-icon"><i class="fa-solid fa-wave-square"></i></div>
+                        <div class="stat-details">
+                            <span>Analysis Window</span>
+                            <h3 id="stat-user-window">5 Candles</h3>
+                            <span class="sub-detail" id="stat-user-timeframe">Timeframe: 1m</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon orange-gradient-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="stat-details">
+                            <span>Match Threshold</span>
+                            <h3 id="stat-user-threshold">0.80</h3>
+                            <span class="sub-detail">Euclidean distance cutoff</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon green-gradient-icon"><i class="fa-solid fa-circle-nodes"></i></div>
+                        <div class="stat-details">
+                            <span>Latest Decision</span>
+                            <h3 id="stat-user-latest-action">NONE</h3>
+                            <span class="sub-detail" id="stat-user-latest-time">No signals yet</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAIN GRIDS: GRAPH AND LIVE MATCHES -->
+                <div class="dashboard-grid">
+                    <!-- PRICE GRAPH -->
+                    <div class="dashboard-card chart-card glass-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-area neon-text-purple"></i> Real-time Price Tracker</h3>
+                            <div class="card-actions">
+                                <span class="chart-timeframe badge badge-dark" id="chart-symbol-label">BTC/USDT -
+                                    1m</span>
+                            </div>
+                        </div>
+                        <div class="card-body chart-body">
+                            <canvas id="priceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- REAL-TIME MATCHES FEED -->
+                    <div class="dashboard-card signals-card glass-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-satellite-dish neon-text-cyan"></i> Live Signal Feed</h3>
+                            <span class="badge badge-purple" id="signals-count">0 signals</span>
+                        </div>
+                        <div class="card-body">
+                            <div id="signals-feed" class="signals-feed-container">
+                                <!-- Dynamic Signals will load here -->
+                                <div class="empty-state">
+                                    <i class="fa-solid fa-signal-stream-slash"></i>
+                                    <p>Awaiting background market scanner events...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── USER SECTION 2: TRADE LEDGER VIEW ─── -->
+            <section id="section-logs" class="content-section user-only hidden animate-fade">
+                <div class="dashboard-card logs-table-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-receipt neon-text-orange"></i> SQLite Database Transaction Logs</h3>
+                        <div class="card-actions">
+                            <button class="btn btn-dark" onclick="fetchLogs()"><i class="fa-solid fa-arrows-rotate"></i>
+                                Refresh</button>
+                        </div>
+                    </div>
+                    <div class="card-body table-responsive">
+                        <table class="premium-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Symbol</th>
+                                    <th>Live Price</th>
+                                    <th>Matched Waveform</th>
+                                    <th>Decision Signal</th>
+                                    <th>Execution Mode</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody">
+                                <tr>
+                                    <td colspan="7" class="text-center">Loading trade transaction archives...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── ADMIN SECTION 1: BOT CONFIGURATION VIEW ─── -->
+            <section id="section-admin-settings" class="content-section admin-only hidden animate-fade">
+                <!-- TOP META STAT CARDS (ADMIN OVERVIEW) -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon purple-gradient-icon"><i class="fa-solid fa-robot"></i></div>
+                        <div class="stat-details">
+                            <span>Scanner Engine</span>
+                            <h3 id="stat-admin-status">Active</h3>
+                            <div class="stat-badge-container">
+                                <span id="stat-admin-pill" class="badge badge-success">RUNNING</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon cyan-gradient-icon"><i class="fa-solid fa-cubes"></i></div>
+                        <div class="stat-details">
+                            <span>Pairs Scanning</span>
+                            <h3 id="stat-admin-pairs-count">5 Pairs</h3>
+                            <span class="sub-detail" id="stat-admin-pairs-list">BTC, ETH, SOL, BNB, XRP</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon orange-gradient-icon"><i class="fa-solid fa-sliders"></i></div>
+                        <div class="stat-details">
+                            <span>Scan Timeframe</span>
+                            <h3 id="stat-admin-timeframe">1m</h3>
+                            <span class="sub-detail" id="stat-admin-poll">Poll: 5 seconds</span>
+                        </div>
+                    </div>
+                    <div class="stat-card glass-panel">
+                        <div class="stat-icon green-gradient-icon"><i class="fa-solid fa-gears"></i></div>
+                        <div class="stat-details">
+                            <span>Execution Engine</span>
+                            <h3 id="stat-admin-mode">MOCK WALK</h3>
+                            <span class="sub-detail">Interactive Sandbox Simulator</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN CONFIGURATION PANEL -->
+                <div class="dashboard-card admin-controls-card glass-panel">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-terminal neon-text-orange"></i> Engine Settings Configuration</h3>
+                        <span class="badge badge-warning">Administrator Console</span>
+                    </div>
+                    <div class="card-body control-layout">
+                        <!-- Toggle switch -->
+                        <div class="control-toggle-box">
+                            <h4>Engine Switch</h4>
+                            <p>Manually suspend or resume the background asyncio scanning worker. The system
+                                automatically initializes the bot on startup.</p>
+                            <div class="toggle-container">
+                                <button id="btn-toggle-bot" class="btn btn-danger btn-block" onclick="toggleBotState()">
+                                    <i class="fa-solid fa-pause"></i> Suspend Bot Processing
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Config form -->
+                        <form id="bot-config-form" class="control-form" onsubmit="handleConfigSubmit(event)">
+                            <div class="form-row">
+                                <div class="form-group-inline full-width">
+                                    <label for="cfg-symbols">Active Scan Pairs (Comma-separated)</label>
+                                    <input type="text" id="cfg-symbols" required
+                                        value="BTC/USDT, ETH/USDT, SOL/USDT, BNB/USDT, XRP/USDT">
+                                    <small class="help-text">Scan loop processes symbols in sequence during every poll
+                                        interval.</small>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group-inline">
+                                    <label for="cfg-timeframe">Timeframe</label>
+                                    <input type="text" id="cfg-timeframe" required value="1m">
+                                </div>
+                                <div class="form-group-inline">
+                                    <label for="cfg-poll">Poll Interval (seconds)</label>
+                                    <input type="number" id="cfg-poll" required min="1" max="120" value="5">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group-inline">
+                                    <label for="cfg-window">Window Length</label>
+                                    <input type="number" id="cfg-window" required min="3" max="20" value="5">
+                                </div>
+                                <div class="form-group-inline">
+                                    <label for="cfg-threshold">Match Threshold</label>
+                                    <input type="number" id="cfg-threshold" step="0.05" min="0.1" max="3" required
+                                        value="0.8">
+                                </div>
+                                <div class="form-group-inline">
+                                    <label for="cfg-mock">Price Mode</label>
+                                    <select id="cfg-mock">
+                                        <option value="false">Live CCXT Exchange</option>
+                                        <option value="true">Mock Random Walk (No API limits)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group-inline full-width">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        <i class="fa-solid fa-save"></i> Save Bot Parameters
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ─── ADMIN SECTION 2: SHAPE MANAGER VIEW ─── -->
+            <section id="section-admin-patterns" class="content-section admin-only hidden animate-fade">
+                <div class="patterns-layout">
+
+                    <!-- Left: Patterns List -->
+                    <div class="dashboard-card patterns-list-card glass-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-swatchbook neon-text-purple"></i> Registered Pattern Library</h3>
+                            <span class="badge badge-dark" id="patterns-total-badge">6 total</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="patterns-grid" id="patterns-container">
+                                <!-- Dynamic patterns rendered here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Pattern Creator Form -->
+                    <div class="dashboard-card pattern-creator-card glass-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-file-pen neon-text-cyan"></i> Register New Waveform Shape</h3>
+                            <span class="badge badge-warning">Admin Override</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="create-pattern-form" onsubmit="handleCreatePatternSubmit(event)">
+                                <div class="form-group">
+                                    <label for="pat-name">Pattern Name</label>
+                                    <input type="text" id="pat-name" placeholder="e.g. Bullish Flag" required
+                                        minlength="2">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="pat-signal">Trading Signal Decision</label>
+                                    <select id="pat-signal">
+                                        <option value="BUY">BUY Order (Bullish Dip/Rally)</option>
+                                        <option value="SELL">SELL Order (Bearish Peak/Decline)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="pat-data">Normalized Curve Data (Comma-separated)</label>
+                                    <input type="text" id="pat-data" placeholder="e.g. 1.0, 0.5, 0.0, 0.4, 0.8"
+                                        required>
+                                    <small class="help-text">
+                                        Input a list of decimal values between 0.0 and 1.0. Length must match the
+                                        Sliding Window config.
+                                    </small>
+                                </div>
+
+                                <!-- Error banner for pattern creator -->
+                                <div id="pattern-error" class="alert-banner error hidden">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <span id="pattern-error-text"></span>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-block">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload Waveform Shape
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- User Feedback Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i id="toast-icon" class="fa-solid fa-circle-info"></i>
+        <span id="toast-text">Message</span>
+    </div>
+
+    <!-- Application Script -->
+    <script src="static/app.js"></script>
+</body>
+
+</html>
